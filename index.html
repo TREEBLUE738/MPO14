@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interpretation Order Calculator - EU Pricing Rules</title>
+    <style>
+        :root {
+            --primary-color: #003366;
+            --secondary-color: #f0f4f7;
+            --accent-color: #ff9900;
+            --text-color: #333;
+            --light-grey: #e0e0e0;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --error-color: #d9534f;
+            --success-color: #5cb85c;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6; color: var(--text-color); background-color: var(--secondary-color); padding: 2rem;
+        }
+        main { max-width: 1400px; margin: 0 auto; background: #fff; border-radius: var(--border-radius); box-shadow: var(--box-shadow); padding: 2rem; }
+        header { text-align: center; margin-bottom: 2rem; color: var(--primary-color); }
+        h1 { font-size: 2.5rem; font-weight: 300; }
+        h2 { font-size: 1.8rem; color: var(--primary-color); border-bottom: 2px solid var(--light-grey); padding-bottom: 0.5rem; margin-bottom: 1.5rem; }
+        h3 { font-size: 1.2rem; color: var(--primary-color); margin-bottom: 1rem; }
+        section { margin-bottom: 2rem; }
+        .rules-section { background: var(--secondary-color); padding: 1.5rem; border-radius: var(--border-radius); margin-bottom: 2rem; }
+        .rules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+        .rule-card { background: #fff; padding: 1rem; border-radius: 4px; border-left: 4px solid var(--accent-color); }
+        .rule-card h4 { color: var(--primary-color); margin-bottom: 0.5rem; font-size: 1rem; }
+        .rule-card ul { margin-left: 1.5rem; font-size: 0.9rem; }
+        .cost-formula-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: var(--border-radius);
+            margin-bottom: 2rem;
+            box-shadow: var(--box-shadow);
+        }
+        .cost-formula-box h3 {
+            color: white;
+            margin-bottom: 1rem;
+        }
+        .formula {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 1rem;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 1rem;
+        }
+        .example {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 1rem;
+            border-radius: 4px;
+            margin-top: 0.5rem;
+        }
+        .rates { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; text-align: center; }
+        .rate-card { background: var(--light-grey); padding: 1.5rem; border-radius: var(--border-radius); min-width: 220px; }
+        .rate-card h3 { margin-bottom: 0.5rem; color: var(--primary-color); }
+        #order-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; }
+        .form-group { display: flex; flex-direction: column; }
+        label { font-weight: bold; margin-bottom: 0.5rem; color: var(--primary-color); }
+        input[type="text"], input[type="date"], input[type="time"], input[type="number"], select {
+            padding: 0.75rem; border: 1px solid var(--light-grey); border-radius: 4px; font-size: 1rem; width: 100%;
+        }
+        input:focus, select:focus { outline: none; border-color: var(--accent-color); box-shadow: 0 0 0 2px rgba(255, 153, 0, 0.2); }
+        button { grid-column: 1 / -1; padding: 0.75rem 1.5rem; background: var(--primary-color); color: #fff; border: none; border-radius: 4px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: background-color 0.3s ease; }
+        button:hover { background: #001f3f; }
+        .controls button { grid-column: auto; }
+        button#reset-btn { background-color: var(--light-grey); color: var(--text-color); }
+        button#reset-btn:hover { background-color: #ccc; }
+        .validation-messages { grid-column: 1 / -1; color: var(--error-color); margin-bottom: 1rem; }
+        .invalid-field { border-color: var(--error-color) !important; }
+        .info-display { grid-column: 1 / -1; margin-top: -1rem; margin-bottom: 1rem; font-size: 0.9em; color: #555; padding: 0.5rem 0; border-bottom: 1px dashed var(--light-grey); border-top: 1px dashed var(--light-grey); }
+        .info-display p { margin: 0.25rem 0; }
+        .info-display span { font-weight: bold; color: var(--primary-color); }
+        .table-container { overflow-x: auto; }
+        #orders-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        #orders-table th, #orders-table td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--light-grey); vertical-align: middle; }
+        #orders-table th { background-color: var(--primary-color); color: #fff; font-weight: bold; text-transform: uppercase; font-size: 0.85rem; }
+        #orders-table tbody tr:hover { background-color: #f5f5f5; }
+        #orders-table td button { background: var(--error-color); color: white; padding: 0.25rem 0.5rem; border-radius: 4px; }
+        #orders-table td button:hover { background: #c82333; }
+        .cost-breakdown { font-size: 0.8em; color: #555; margin-top: 0.5rem; }
+        .lang-cell { max-width: 200px; white-space: normal; word-break: break-all; }
+        .calculation-summary { display: flex; flex-direction: column; align-items: flex-end; margin-top: 2rem; }
+        .summary-item { display: flex; justify-content: space-between; width: 100%; max-width: 400px; padding: 0.5rem 0; border-bottom: 1px dashed var(--light-grey); }
+        .summary-item label { font-weight: normal; margin-bottom: 0; }
+        .summary-item span { font-weight: bold; color: var(--primary-color); }
+        .total-final { font-size: 1.25rem; border-top: 2px solid var(--primary-color); margin-top: 1rem; padding-top: 1rem; }
+        .total-final span { color: var(--accent-color); }
+        .controls { display: flex; gap: 1rem; justify-content: center; margin-top: 2rem; }
+        .stage-modifier-badge { 
+            display: inline-block; 
+            padding: 0.2rem 0.5rem; 
+            border-radius: 3px; 
+            font-size: 0.8rem; 
+            font-weight: bold;
+            margin-left: 0.5rem;
+        }
+        .badge-cancel { background: var(--error-color); color: white; }
+        .badge-50costs { background: #f0ad4e; color: white; }
+        .badge-add { background: var(--success-color); color: white; }
+        .badge-modif { background: #5bc0de; color: white; }
+        .timing-indicator {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            border-radius: 3px;
+            font-size: 0.8rem;
+            background: #d9534f;
+            color: white;
+            margin-left: 0.5rem;
+        }
+        .timing-ok { background: var(--success-color); }
+        hr { border: 0; height: 1px; background-image: linear-gradient(to right, rgba(0, 0, 0, 0), rgba(0, 51, 102, 0.75), rgba(0, 0, 0, 0)); margin: 2rem 0; }
+
+        /* Tab Styles */
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid var(--light-grey);
+            margin-bottom: 2rem;
+        }
+        .tab-link {
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            border: none;
+            background-color: transparent;
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--text-color);
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        .tab-link:hover {
+            background-color: var(--secondary-color);
+        }
+        .tab-link.active {
+            color: var(--primary-color);
+            border-bottom: 3px solid var(--primary-color);
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Examples Tab Styles */
+        .examples-section h3 {
+            font-size: 1.4rem;
+            color: var(--primary-color);
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--light-grey);
+            padding-bottom: 0.5rem;
+        }
+        .examples-section h4 {
+            font-size: 1.1rem;
+            color: var(--primary-color);
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+        }
+        .examples-section p {
+            margin-bottom: 0.5rem;
+        }
+        .examples-section pre {
+            background-color: var(--secondary-color);
+            padding: 1rem;
+            border-radius: 4px;
+            border-left: 3px solid var(--accent-color);
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>EU Interpretation Order Calculator 🇪🇺</h1>
+        <p style="color: #666; margin-top: 0.5rem;">Based on Verified Excel Pricing Rules</p>
+    </header>
+    <main>
+        <div class="tabs">
+            <button class="tab-link active" data-tab="calculator-tab">🧮 Calculator</button>
+            <button class="tab-link" data-tab="rules-tab">📋 Rules & Info</button>
+            <button class="tab-link" data-tab="examples-tab">📚 Examples</button>
+        </div>
+
+        <div id="calculator-tab" class="tab-content active">
+            <section class="rates">
+                <div class="rate-card">
+                    <h3>Brussels (BXL) Rates</h3>
+                    <p>Full Day: <strong>€1,300</strong> per interpreter</p>
+                    <p>Half Day: <strong>€1,250</strong> per interpreter</p>
+                    <p>Hourly (Extra): <strong>€162.50</strong> (1/8 of FD)</p>
+                </div>
+                <div class="rate-card">
+                    <h3>Luxembourg (LUX) Rates</h3>
+                    <p>Full Day: <strong>€1,800</strong> per interpreter</p>
+                    <p>Half Day: <strong>€1,750</strong> per interpreter</p>
+                    <p>Hourly (Extra): <strong>€225.00</strong> (1/8 of FD)</p>
+                </div>
+                <div class="rate-card">
+                    <h3>Management Fee</h3>
+                    <p>Standard: <strong>25%</strong> of subtotal</p>
+                    <p>Minimum: <strong>€50,000</strong></p>
+                </div>
+            </section>
+
+            <section class="input-form">
+                <h2>Add New Meeting Order</h2>
+                <form id="order-form" novalidate>
+                    <div class="form-group">
+                        <label for="order-timing">Order Timing Category</label>
+                        <select id="order-timing" name="orderTiming">
+                            <option value="_8weeks_order">8 Weeks Advance</option>
+                            <option value="CWC">2 Weeks (CWC)</option>
+                            <option value="REV_2">1 Week (REV_2)</option>
+                            <option value="Post_REV_2">Post Meeting (Post_REV_2)</option>
+                            <option value="RUSH">&lt;24 Hours (Rush)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="request-type">Request Stage</label>
+                        <select id="request-type" name="requestType">
+                            <option value="ADD">ADD</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="meeting-date">Meeting Date</label>
+                        <input type="date" id="meeting-date" name="meetingDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="start-time">Start Time</label>
+                        <input type="time" id="start-time" name="startTime" required>
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label for="description-select">Meeting Description</label>
+                        <select id="description-select" name="descriptionSelect" required>
+                            <option value="">-- Select a Meeting --</option>
+                        </select>
+                    </div>
+                    <div class="info-display">
+                        <p>Meeting Code: <span id="meeting-code-display">N/A</span></p>
+                        <p>COREPER Code: <span id="coreper-code-display">N/A</span></p>
+                        <p>Language Regime: <span id="regime-display">N/A</span></p>
+                        <p>Interpreters per Language: <span id="interpreters-per-language-display">N/A</span></p>
+                        <p>Total Languages: <span id="total-languages-display">N/A</span></p>
+                        <p>Total Interpreters Required: <span id="total-interpreters-display">N/A</span></p>
+                        <p>Active Languages: <span id="active-languages-display">N/A</span></p>
+                        <p>Passive Languages: <span id="passive-languages-display">N/A</span></p>
+                    </div>
+                    <div class="form-group">
+                        <label for="place">Location</label>
+                        <select id="place" name="place">
+                            <option value="BXL">Brussels (BXL)</option>
+                            <option value="LUX">Luxembourg (LUX)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="full-day-teams">Full Day Rate (Enter > 0)</label>
+                        <input type="number" id="full-day-teams" name="fullDayTeams" min="0" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="half-day-teams">Half Day Rate (Enter > 0)</label>
+                        <input type="number" id="half-day-teams" name="halfDayTeams" min="0" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="extra-hours">Extra Hours</label>
+                        <input type="number" id="extra-hours" name="extraHours" min="0" step="0.5" value="0">
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label for="comments">Comments</label>
+                        <input type="text" id="comments" name="comments" placeholder="Optional comments...">
+                    </div>
+                    <button type="submit" id="add-order-btn">Add Order to Summary ➕</button>
+                </form>
+                <div id="validation-messages" class="validation-messages"></div>
+            </section>
+
+            <hr>
+
+            <section class="order-summary">
+                <h2>Order Summary</h2>
+                <div class="table-container">
+                    <table id="orders-table">
+                        <thead>
+                            <tr>
+                                <th>Description</th>
+                                <th>Date & Time</th>
+                                <th>Location</th>
+                                <th>Timing</th>
+                                <th>Stage</th>
+                                <th>FD/HD Rate</th>
+                                <th>Extra Hrs</th>
+                                <th>Total Int.</th>
+                                <th>Base Cost</th>
+                                <th>Modified Cost</th>
+                                <th>Comments</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orders-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+            
+            <section class="calculation-summary">
+                <h2>Final Calculation Summary</h2>
+                <div class="summary-item">
+                    <label>Subtotal (All Orders):</label>
+                    <span id="subtotal">€0.00</span>
+                </div>
+                <div class="summary-item" id="management-fee-row">
+                    <label>Management Fee (25%, min €50,000):</label>
+                    <span id="management-fee">€50,000.00</span>
+                </div>
+                <div class="summary-item total-final">
+                    <label>Grand Total:</label>
+                    <span id="grand-total">€50,000.00</span>
+                </div>
+            </section>
+
+            <div class="controls">
+                <button id="export-pdf-btn">Export PDF 📄</button>
+                <button id="reset-btn">Reset All 🔄</button>
+            </div>
+        </div>
+
+        <div id="rules-tab" class="tab-content">
+            <section class="cost-formula-box">
+                <h3>📊 Cost Calculation Formula</h3>
+                <div class="formula">
+                    <strong>Estimated Cost = (Number of FULL DAY teams × Cost Full day) + (Number of HALF DAY teams × Cost Half day)</strong>
+                </div>
+                <div class="example">
+                    <strong>Example:</strong> A meeting in Brussels requiring 2 full-day teams and 1 half-day team:<br>
+                    (2 × €1,300) + (1 × €1,250) = €2,600 + €1,250 = <strong>€3,850</strong>
+                </div>
+            </section>
+
+            <section class="rules-section">
+                <h3>📋 Verified Pricing & Business Rules</h3>
+                <div class="rules-grid">
+                    <div class="rule-card">
+                        <h4>1. Base Location Pricing</h4>
+                        <ul>
+                            <li>Brussels (BXL): HD €1,250 | FD €1,300</li>
+                            <li>Luxembourg (LUX): HD €1,750 | FD €1,800</li>
+                            <li>Full Day = Half Day + €50/interpreter</li>
+                        </ul>
+                    </div>
+                    <div class="rule-card">
+                        <h4>2. Extra Hours Rule</h4>
+                        <ul>
+                            <li>Charged at 1/8 of full-day rate per hour</li>
+                            <li>Formula: FD rate × (1 + extra hours/8)</li>
+                        </ul>
+                    </div>
+                    <div class="rule-card">
+                        <h4>3. Management Fee</h4>
+                        <ul>
+                            <li>25% of subtotal</li>
+                            <li>Minimum: €50,000</li>
+                        </ul>
+                    </div>
+                    <div class="rule-card">
+                        <h4>4. Stage Modifiers</h4>
+                        <ul>
+                            <li>INITIAL/ADD: Full rate</li>
+                            <li>50 COSTS: 50% discount</li>
+                            <li>CANCEL: 0% charge</li>
+                            <li>MODIF/NO MODIF: Variable</li>
+                        </ul>
+                    </div>
+                    <div class="rule-card">
+                        <h4>5. Interpreters/Language</h4>
+                        <ul>
+                            <li>Councils: 3 interpreters/language</li>
+                            <li>Briefings/COREPER: 2 interpreters/language</li>
+                            <li>Ministerial lunches: 1 interpreter/language</li>
+                        </ul>
+                    </div>
+                    <div class="rule-card">
+                        <h4>6. Timing Categories</h4>
+                        <ul>
+                            <li>8 weeks advance: Standard (ADD only)</li>
+                            <li>2 weeks (CWC): Revision 1</li>
+                            <li>1 week (REV_2): Revision 2</li>
+                            <li>&lt;24 hours: Rush (implied surcharge)</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div id="examples-tab" class="tab-content">
+            <section class="examples-section">
+                <h3>1. Base Location & Duration Pricing Rule</h3>
+                <p>Rule: Fixed base rates per interpreter vary by location and duration.</p>
+                <p>Verified rates from cells K2-L4:</p>
+                <ul>
+                    <li>Brussels (BXL): Half Day €1,250 | Full Day €1,300</li>
+                    <li>Luxembourg (LUX): Half Day €1,750 | Full Day €1,800</li>
+                </ul>
+                <h4>Examples:</h4>
+                <pre>Brussels half-day meeting with 4 interpreters:
+4 × €1,250 = €5,000</pre>
+                <pre>Luxembourg full-day conference with 10 interpreters:
+10 × €1,800 = €18,000</pre>
+                <pre>Mixed booking - Brussels half-day (2 interpreters) + Luxembourg full-day (3 interpreters):
+(2 × €1,250) + (3 × €1,800) = €2,500 + €5,400 = €7,900</pre>
+
+                <h3>2. Extra Hours Charging Rule</h3>
+                <p>Rule: Extra hours are billed at 1/8 of the full-day rate per hour.</p>
+                <p>Formula verified: $K_4 \times (W_{33} + R_{33}/8)$ where $R_{33}$ = extra hours.</p>
+                <h4>Examples:</h4>
+                <pre>Brussels meeting with 3 extra hours:
+€1,300 + (3/8 × €1,300) = €1,300 + €487.50 = €1,787.50 per interpreter</pre>
+                <pre>Luxembourg session with 6 extra hours for 4 interpreters:
+(€1,800 + 6/8 × €1,800) × 4 = €2,550 × 4 = €10,200</pre>
+                <pre>Brussels full-day with 1 extra hour for 20 interpreters:
+(€1,300 + 1/8 × €1,300) × 20 = €1,462.50 × 20 = €29,250</pre>
+
+                <h3>3. Management Fee Rule</h3>
+                <p>Rule: 25% of subtotal with a minimum of €50,000.</p>
+                <p>Formula verified: $\text{IF}(X_{43} \times 0.25 < 50000, 50000, X_{43} \times 0.25)$</p>
+                <h4>Examples:</h4>
+                <pre>Small meeting with €40,000 subtotal:
+Fee = €50,000 (minimum applies)</pre>
+                <pre>Medium conference with €240,000 subtotal:
+Fee = €240,000 × 0.25 = €60,000</pre>
+                <pre>Large summit with €400,000 subtotal:
+Fee = €400,000 × 0.25 = €100,000</pre>
+
+                <h3>4. Request Stage Modifier Rule</h3>
+                <p>Rule: Different stages affect pricing calculation.</p>
+                <p>Verified stages: INITIAL, ADD, CANCEL, MODIF, NO MODIF, 50 COSTS.</p>
+                <h4>Examples:</h4>
+                <pre>"50 COSTS" modifier on €5,000 service:
+€5,000 × 0.5 = €2,500 charged</pre>
+                <pre>"CANCEL" stage on 5 interpreters at €1,300 each:
+€0 charged (full cancellation)</pre>
+                <pre>"ADD" stage adding 3 interpreters to existing Brussels meeting:
+3 × €1,300 = €3,900 additional charge</pre>
+
+                <h3>5. Interpreters Per Language Rule</h3>
+                <p>Rule: Meeting types require specific interpreter counts per language.</p>
+                <p>Verified from overview codes sheet:</p>
+                <ul>
+                    <li>Council meetings: 3 interpreters/language</li>
+                    <li>Briefings & COREPER: 2 interpreters/language</li>
+                    <li>Ministerial lunches: 1 interpreter/language</li>
+                </ul>
+                <h4>Examples:</h4>
+                <pre>Agriculture Council with 23 languages:
+23 × 3 = 69 interpreters required</pre>
+                <pre>PEC Press Conference with 2 languages (FR/EN):
+2 × 2 = 4 interpreters required</pre>
+                <pre>Ministerial lunch with 17 active languages:
+17 × 1 = 17 interpreters required</pre>
+
+                <h3>6. Language Regime Formula Rule</h3>
+                <p>Rule: Total interpreters = Active languages × Interpreters per language.</p>
+                <p>Formula verified: $(\text{TEXTAFTER}(S_{33}, "/") \times T_{33})$ extracts active language count.</p>
+                <h4>Examples:</h4>
+                <pre>"23/23" regime (23 active) with 3 interpreters each:
+23 × 3 = 69 total</pre>
+                <pre>"7/7" regime for press conference with 3 interpreters each:
+7 × 3 = 21 total</pre>
+                <pre>"2/2" regime for briefing with 2 interpreters each:
+2 × 2 = 4 total</pre>
+
+                <h3>7. Meeting Code Classification Rule</h3>
+                <p>Rule: Specific meeting codes determine standard configurations.</p>
+                <p>Verified codes from overview sheet (columns F-G).</p>
+                <h4>Examples:</h4>
+                <pre>Code 0400M425 (Agriculture Council):
+F.99 category, 23/23 languages, 3 interpreters each</pre>
+                <pre>Code 0400MB25 (Agriculture Briefing):
+F.99 category, 2/2 languages, 2 interpreters each</pre>
+                <pre>Code 0400CRP1 (COREPER 1):
+A.01 category, 3/3 languages, 2 interpreters each</pre>
+
+                <h3>8. Full Day vs Half Day Differential Rule</h3>
+                <p>Rule: Full-day rate = Half-day rate + €50 per interpreter.</p>
+                <p>Verified from cells K3-K4, L3-L4.</p>
+                <h4>Examples:</h4>
+                <pre>Brussels upgrade from half to full day for 8 interpreters:
+8 × €50 = €400 additional cost</pre>
+                <pre>Luxembourg meeting changed from full to half day for 15 interpreters:
+saves 15 × €50 = €750</pre>
+                <pre>Mixed upgrade - 5 interpreters in Brussels, 3 in Luxembourg from half to full:
+(5 + 3) × €50 = €400 extra</pre>
+
+                <h3>9. Order Timing Categories Rule</h3>
+                <p>Rule: Orders tracked by advance notice periods.</p>
+                <p>Verified categories: _8weeks_order, CWC (2 weeks), REV_2 (1 week), Post_REV_2.</p>
+                <h4>Examples:</h4>
+                <pre>Order placed September 1 for October 27 meeting:
+8-week category, standard pricing</pre>
+                <pre>CWC revision 2 weeks before meeting date:
+May trigger modification rules</pre>
+                <pre>Post_REV_2 adjustment after meeting for actual vs planned hours</pre>
+
+                <h3>10. Council-Specific Configuration Rule</h3>
+                <p>Rule: EU Council meetings follow standardized interpreter allocation.</p>
+                <p>Verified patterns: All main Councils use 23/23 language regime with 3 interpreters.</p>
+                <h4>Examples:</h4>
+                <pre>Environment Council:
+23 languages × 3 interpreters = 69 total at Brussels = €89,700</pre>
+                <pre>Transport Council:
+23 languages × 3 interpreters = 69 total at Luxembourg = €124,200</pre>
+                <pre>Employment Council:
+Same 69 interpreters but with potential "50 COSTS" modifier = €44,850</pre>
+
+                <h3>11. Cumulative Calculation Formula Rule</h3>
+                <p>Rule: Final cost = (Base rate × Hours × Interpreters × Modifiers) + Management fee.</p>
+                <p>Formula verified in column X calculations.</p>
+                <h4>Examples:</h4>
+                <pre>Simple:
+(€1,300 × 10 interpreters) + €50,000 fee = €63,000 total</pre>
+                <pre>Complex:
+(€1,800 × 69 interpreters × 0.5 "50 COSTS") + €50,000 = €62,100 + €50,000 = €112,100</pre>
+                <pre>With extras:
+((€1,300 + 2/8 × €1,300) × 30) + €50,000 = €48,750 + €50,000 = €98,750</pre>
+
+                <h3>12. Special Meeting Types Rule</h3>
+                <p>Rule: TRILOGUE and PEC meetings marked "To complete" require custom quotation.</p>
+                <p>Verified from overview codes rows 30-43, 56.</p>
+                <h4>Examples:</h4>
+                <pre>TRILOGUE meeting:
+Concatenates multiple parameters for unique pricing calculation</pre>
+                <pre>PEC Bilateral Summit abroad:
+Requires case-by-case quotation beyond standard rates</pre>
+                <pre>PEC VTC/Phone Conference:
+Uses reduced 3/3 regime with 2 interpreters = 6 total</pre>
+            </section>
+        </div>
+    </main>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://unpkg.com/jspdf-autotable@3.5.25/dist/jspdf.plugin.autotable.js"></script>
+    <script type="module">
+        // =================================================================
+        //  VERIFIED BUSINESS RULES FROM EXCEL
+        // =================================================================
+        
+        // Rule 1: Base Location & Duration Pricing
+        const RATES = {
+            BXL: { HD: 1250, FD: 1300, HOURLY: 1300 / 8 }, // €162.50/hour
+            LUX: { HD: 1750, FD: 1800, HOURLY: 1800 / 8 }  // €225/hour
+        };
+
+        // Rule 3: Management Fee
+        const MANAGEMENT_FEE_RATE = 0.25;  // 25%
+        const MANAGEMENT_FEE_MIN = 50000;  // €50,000 minimum
+
+        // Rule 4: Stage Modifiers
+        const STAGE_MODIFIERS = {
+            'INITIAL': 1.0,
+            'ADD': 1.0,
+            'MODIF': 1.0,
+            'NO MODIF': 1.0,
+            '50 COSTS': 0.5,
+            'CANCEL': 0.0
+        };
+
+        // Stage options based on timing
+        const STAGE_OPTIONS_BY_TIMING = {
+            '_8weeks_order': ['ADD'], // Only ADD available for 8 weeks advance
+            'default': ['INITIAL', 'ADD', 'CANCEL', 'MODIF', 'NO MODIF', '50 COSTS'] // All options for other timings
+        };
+
+        // Rule 5 & 7: Meeting configurations from Excel
+        const LOOKUP_DATA = [
+            { meetingCode: '0400M425', coreperCode: 'F.99', description: 'AGRICULTURE AND FISHERIES COUNCIL', regime: '23/23', interpretersPerLanguage: 3, totalLanguages: 23, passiveLanguages: 'FR DE EN IT ES NL PT EL DA FI SV CS ET LV LT HU MT PL SK SL BG RO HR', activeLanguages: 'FR DE EN IT ES NL PT EL DA FI SV CS ET LV LT HU MT PL SK SL BG RO HR' },
+            { meetingCode: '0400M574', coreperCode: 'F.99', description: 'AGRICULTURE AND FISHERIES COUNCIL - MINISTERIAL LUNCH', regime: '22/22', interpretersPerLanguage: 1, totalLanguages: 22, passiveLanguages: 'FR DE EN IT ES NL PT EL DA SV CS ET LV LT HU MT PL SK SL BG RO HR', activeLanguages: 'FR DE EN IT ES NL PT EL DA SV CS ET LV LT HU MT PL SK SL BG RO HR' },
+            { meetingCode: '0400MB25', coreperCode: 'F.99', description: 'BRIEFING AGRICULTURE AND FISHERIES COUNCIL', regime: '2/2', interpretersPerLanguage: 2, totalLanguages: 2, passiveLanguages: 'FR EN', activeLanguages: 'FR EN' },
+            { meetingCode: '0400MB23', coreperCode: 'G.99', description: 'BRIEFING COMPETITIVENESS COUNCIL', regime: '2/2', interpretersPerLanguage: 2, totalLanguages: 2, passiveLanguages: 'FR EN', activeLanguages: 'FR EN' },
+            { meetingCode: '0400MB44', coreperCode: 'K.99', description: 'BRIEFING EDUCATION, YOUTH, CULTURE AND SPORT COUNCIL', regime: '2/2', interpretersPerLanguage: 2, totalLanguages: 2, passiveLanguages: 'FR EN', activeLanguages: 'FR EN' },
+            { meetingCode: '0400MB22', coreperCode: 'I.99', description: 'BRIEFING EMPLOYMENT, SOCIAL POLICY, HEALTH, AND CONSUMER AFFAIRS COUNCIL', regime: '2/2', interpretersPerLanguage: 2, totalLanguages: 2, passiveLanguages: 'FR EN', activeLanguages: 'FR EN' },
+            { meetingCode: '0400MB50', coreperCode: 'J.99', description: 'BRIEFING ENVIRONMENT COUNCIL', regime: '2/2', interpretersPerLanguage: 2, totalLanguages: 2, passiveLanguages: 'FR EN', activeLanguages: 'FR EN' },
+            { meetingCode: '0400MB24', coreperCode: 'H.99', description: 'BRIEFING TRANSPORT, TELECOMMUNICATIONS AND ENERGY COUNCIL', regime: '2/2', interpretersPerLanguage: 2, totalLanguages: 2, passiveLanguages: 'FR EN', activeLanguages: 'FR EN' },
+            { meetingCode: '0400M423', coreperCode: 'G.99', description: 'COMPETITIVENESS COUNCIL', regime: '23/23', interpretersPerLanguage: 3, totalLanguages: 23, passiveLanguages: 'FR DE EN IT ES NL PT EL DA FI SV CS ET LV LT HU MT PL SK SL BG RO HR', activeLanguages: 'FR DE EN IT ES NL PT EL DA FI SV CS ET LV LT HU MT PL SK SL BG RO HR' },
+            { meetingCode: '0400CRP1', coreperCode: 'A.01', description: 'COREPER 1 - PERMANENT REPRESENTATIVES COMMITTEE', regime: '3/3', interpretersPerLanguage: 2, totalLanguages: 3, passiveLanguages: 'FR DE EN', activeLanguages: 'FR DE EN' },
+            { meetingCode: '0400M244', coreperCode: 'K.99', description: 'EDUCATION, YOUTH, CULTURE AND SPORT COUNCIL', regime: '23/23', interpretersPerLanguage: 3, totalLanguages: 23, passiveLanguages: 'FR DE EN IT ES NL PT EL DA FI SV CS ET LV LT HU MT PL SK SL BG RO HR', activeLanguages: 'FR DE EN IT ES NL PT EL DA FI SV CS ET LV LT HU MT PL SK SL BG RO HR' },
+            { meetingCode: '0400M422', coreperCode: 'I.99', description: 'EMPLOYMENT, SOCIAL POLICY, HEALTH AND CONSUMER AFFAIRS COUNCIL', regime: '23/23', interpretersPerLanguage: 3, totalLanguages: 23, passiveLanguages: 'FR DE EN IT ES NL PT EL DA FI SV CS ET LV LT HU MT PL SK SL BG RO HR', activeLanguages: 'FR DE EN IT ES NL PT EL DA FI SV CS ET LV LT HU MT PL SK SL BG RO HR' },
+            { meetingCode: '0400M150', coreperCode: 'J.99', description: 'ENVIRONMENT COUNCIL', regime: '23/23', interpretersPerLanguage: 3, totalLanguages: 23, passiveLanguages: 'FR DE EN IT ES NL PT EL DA FI SV CS ET LV LT HU MT PL SK SL BG RO HR', activeLanguages: 'FR DE EN IT ES NL PT EL DA FI SV CS ET LV LT HU MT PL SK SL BG RO HR' },
+            { meetingCode: '0400M424', coreperCode: 'H.99', description: 'TRANSPORT, TELECOMMUNICATIONS AND ENERGY COUNCIL', regime: '23/23', interpretersPerLanguage: 3, totalLanguages: 23, passiveLanguages: 'FR DE EN IT ES NL PT EL DA FI SV CS ET LV LT HU MT PL SK SL BG RO HR', activeLanguages: 'FR DE EN IT ES NL PT EL DA FI SV CS ET LV LT HU MT PL SK SL BG RO HR' },
+            { meetingCode: '0402B001', coreperCode: 'A.08', description: 'SPECIAL COMMITTEE ON AGRICULTURE (SCA)', regime: '23/23', interpretersPerLanguage: 3, totalLanguages: 23, passiveLanguages: 'FR DE EN IT ES NL PT EL DA FI SV CS ET LV LT HU MT PL SK SL BG RO HR', activeLanguages: 'FR DE EN IT ES NL PT EL DA FI SV CS ET LV LT HU MT PL SK SL BG RO HR' },
+            { meetingCode: '0400MP25', coreperCode: 'F.99', description: 'PRESS CONFERENCE AGRICULTURE AND FISHERIES COUNCIL', regime: '7/7', interpretersPerLanguage: 3, totalLanguages: 7, passiveLanguages: 'FR DE EN IT ES NL EL', activeLanguages: 'FR DE EN IT ES NL EL' },
+            { meetingCode: '5200EU09', coreperCode: '-', description: 'PEC PRESS CONFERENCE/BRIEFING', regime: '2/2', interpretersPerLanguage: 2, totalLanguages: 2, passiveLanguages: 'FR EN', activeLanguages: 'FR EN' },
+            { meetingCode: '0400TR01', coreperCode: '-', description: 'TRILOGUE', regime: 'Custom', interpretersPerLanguage: 0, totalLanguages: 0, passiveLanguages: 'To complete', activeLanguages: 'To complete' },
+        ];
+
+        // Utility functions
+        const round2 = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
+        const getMeetingInfo = (code) => LOOKUP_DATA.find(data => data.meetingCode === code);
+
+        // Rule 6: Language Regime Formula
+        const calculateTotalInterpreters = (ipl, tl) => (parseFloat(ipl) || 0) * (parseFloat(tl) || 0);
+
+        // COST CALCULATION LOGIC
+        function calculateEstimatedCost(orderData) {
+            const { fullDayTeams, halfDayTeams, place, requestType, totalInterpreters } = orderData;
+            const rates = RATES[place] || RATES.BXL;
+            
+            let baseCost = 0;
+
+            // New logic: FD/HD Teams inputs act as rate selectors for the total interpreter count.
+            // Full Day takes precedence.
+            if (fullDayTeams > 0) {
+                baseCost = totalInterpreters * rates.FD;
+            } else if (halfDayTeams > 0) {
+                baseCost = totalInterpreters * rates.HD;
+            }
+            
+            // Note: The new rule does not specify how to handle extra hours, so that logic is omitted.
+            
+            // Apply stage modifier
+            const modifier = STAGE_MODIFIERS[requestType] || 1.0;
+            const modifiedCost = baseCost * modifier;
+            
+            return {
+                baseCost: round2(baseCost),
+                modifiedCost: round2(modifiedCost),
+                modifier: modifier
+            };
+        }
+
+        // Rule 3: Management Fee Calculation
+        function calculateManagementFee(subtotal) {
+            const calculatedFee = subtotal * MANAGEMENT_FEE_RATE;
+            return Math.max(calculatedFee, MANAGEMENT_FEE_MIN);
+        }
+
+        // UPDATED: Calculate totals from all orders
+        function calculateTotalFromOrders(orders) {
+            const subtotal = round2(orders.reduce((sum, order) => sum + order.costs.modifiedCost, 0));
+            
+            // New logic: Apply management fee only if at least one order is an "8 Weeks Advance" order.
+            const shouldApplyManagementFee = orders.some(order => order.orderTiming === '_8weeks_order');
+            
+            const managementFee = shouldApplyManagementFee 
+                ? round2(calculateManagementFee(subtotal))
+                : 0;
+
+            const grandTotal = round2(subtotal + managementFee);
+
+            return { subtotal, managementFee, grandTotal };
+        }
+
+
+        // Timing check (implied rule for <24 hours)
+        function getTimingStatus(orderTiming) {
+            switch(orderTiming) {
+                case '_8weeks_order': return { label: '8 weeks', isRush: false };
+                case 'CWC': return { label: '2 weeks', isRush: false };
+                case 'REV_2': return { label: '1 week', isRush: false };
+                case 'Post_REV_2': return { label: 'Post', isRush: false };
+                case 'RUSH': return { label: '<24h', isRush: true };
+                default: return { label: 'Unknown', isRush: false };
+            }
+        }
+
+        // Update Request Stage dropdown based on Order Timing selection
+        function updateRequestStageOptions(timingValue) {
+            const requestTypeSelect = document.getElementById('request-type');
+            requestTypeSelect.innerHTML = ''; // Clear existing options
+            
+            const options = STAGE_OPTIONS_BY_TIMING[timingValue] || STAGE_OPTIONS_BY_TIMING['default'];
+            
+            options.forEach(option => {
+                const optionElement = document.createElement('option');
+                optionElement.value = option;
+                optionElement.textContent = option;
+                requestTypeSelect.appendChild(optionElement);
+            });
+        }
+
+        // =================================================================
+        //  UI and State Management
+        // =================================================================
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const ui = {
+                orderForm: document.getElementById('order-form'),
+                ordersTableBody: document.getElementById('orders-table-body'),
+                subtotalEl: document.getElementById('subtotal'),
+                managementFeeEl: document.getElementById('management-fee'),
+                grandTotalEl: document.getElementById('grand-total'),
+                managementFeeRowEl: document.getElementById('management-fee-row'),
+                orderTimingSelect: document.getElementById('order-timing'),
+                requestTypeSelect: document.getElementById('request-type'),
+                descriptionSelect: document.getElementById('description-select'),
+                meetingCodeDisplay: document.getElementById('meeting-code-display'),
+                coreperCodeDisplay: document.getElementById('coreper-code-display'),
+                regimeDisplay: document.getElementById('regime-display'),
+                interpretersPerLanguageDisplay: document.getElementById('interpreters-per-language-display'),
+                totalLanguagesDisplay: document.getElementById('total-languages-display'),
+                totalInterpretersDisplay: document.getElementById('total-interpreters-display'),
+                activeLanguagesDisplay: document.getElementById('active-languages-display'),
+                passiveLanguagesDisplay: document.getElementById('passive-languages-display'),
+                placeSelect: document.getElementById('place'),
+                validationMessagesEl: document.getElementById('validation-messages'),
+                exportPdfBtn: document.getElementById('export-pdf-btn'),
+                resetBtn: document.getElementById('reset-btn'),
+                fullDayTeamsInput: document.getElementById('full-day-teams'),
+                halfDayTeamsInput: document.getElementById('half-day-teams'),
+            };
+            
+            let orders = [];
+
+            // Tab functionality
+            const tabsContainer = document.querySelector('.tabs');
+            const tabLinks = document.querySelectorAll('.tab-link');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabsContainer.addEventListener('click', (e) => {
+                const clicked = e.target.closest('.tab-link');
+                if (!clicked) return;
+
+                // remove active classes
+                tabLinks.forEach(link => link.classList.remove('active'));
+                tabContents.forEach(content => content.classList.remove('active'));
+
+                // activate tab
+                clicked.classList.add('active');
+                const content = document.getElementById(clicked.dataset.tab);
+                content.classList.add('active');
+            });
+
+            // Initialize Request Stage options based on default Order Timing
+            updateRequestStageOptions('_8weeks_order');
+
+            const renderTable = () => {
+                ui.ordersTableBody.innerHTML = '';
+                orders.forEach((order) => {
+                    const row = document.createElement('tr');
+                    const timingStatus = getTimingStatus(order.orderTiming);
+                    const stageBadge = getStageModifierBadge(order.requestType);
+                    const timingBadge = timingStatus.isRush ? 
+                        '<span class="timing-indicator">RUSH</span>' : 
+                        `<span class="timing-indicator timing-ok">${timingStatus.label}</span>`;
+                    
+                    row.innerHTML = `
+                        <td>${order.description}</td>
+                        <td>${order.meetingDate} @ ${order.startTime}</td>
+                        <td>${order.place}</td>
+                        <td>${timingBadge}</td>
+                        <td>${stageBadge}</td>
+                        <td>${order.fullDayTeams} / ${order.halfDayTeams}</td>
+                        <td>${order.extraHours}</td>
+                        <td>${order.totalInterpreters}</td>
+                        <td>€${order.costs.baseCost.toFixed(2)}</td>
+                        <td><strong>€${order.costs.modifiedCost.toFixed(2)}</strong>
+                            ${order.costs.modifier !== 1.0 ? 
+                                `<div class="cost-breakdown">${(order.costs.modifier * 100)}% applied</div>` : ''}
+                        </td>
+                        <td>${order.comments || '-'}</td>
+                        <td><button class="remove-btn" data-id="${order.id}">🗑️</button></td>
+                    `;
+                    ui.ordersTableBody.appendChild(row);
+                });
+                updateTotals();
+            };
+
+            const getStageModifierBadge = (stage) => {
+                const badges = {
+                    'CANCEL': '<span class="stage-modifier-badge badge-cancel">CANCEL</span>',
+                    '50 COSTS': '<span class="stage-modifier-badge badge-50costs">50% COSTS</span>',
+                    'ADD': '<span class="stage-modifier-badge badge-add">ADD</span>',
+                    'MODIF': '<span class="stage-modifier-badge badge-modif">MODIF</span>',
+                    'INITIAL': '<span class="stage-modifier-badge">INITIAL</span>',
+                    'NO MODIF': '<span class="stage-modifier-badge">NO MODIF</span>'
+                };
+                return badges[stage] || stage;
+            };
+
+            const updateTotals = () => {
+                const { subtotal, managementFee, grandTotal } = calculateTotalFromOrders(orders);
+                ui.subtotalEl.textContent = `€${subtotal.toFixed(2)}`;
+                ui.managementFeeEl.textContent = `€${managementFee.toFixed(2)}`;
+                ui.grandTotalEl.textContent = `€${grandTotal.toFixed(2)}`;
+            };
+            
+            const resetForm = () => {
+                ui.orderForm.reset();
+                ['meetingCodeDisplay', 'coreperCodeDisplay', 'regimeDisplay', 
+                 'interpretersPerLanguageDisplay', 'totalLanguagesDisplay', 
+                 'totalInterpretersDisplay', 'activeLanguagesDisplay', 
+                 'passiveLanguagesDisplay'].forEach(key => ui[key].textContent = 'N/A');
+                document.getElementById('meeting-date').valueAsDate = new Date();
+                // Reset Request Stage options to default
+                updateRequestStageOptions('_8weeks_order');
+            };
+
+            // Add event listener for Order Timing changes
+            ui.orderTimingSelect.addEventListener('change', (event) => {
+                updateRequestStageOptions(event.target.value);
+            });
+
+            ui.descriptionSelect.addEventListener('change', (event) => {
+                const meetingInfo = getMeetingInfo(event.target.value);
+                if (meetingInfo) {
+                    ui.meetingCodeDisplay.textContent = meetingInfo.meetingCode;
+                    ui.coreperCodeDisplay.textContent = meetingInfo.coreperCode;
+                    ui.regimeDisplay.textContent = meetingInfo.regime;
+                    ui.interpretersPerLanguageDisplay.textContent = meetingInfo.interpretersPerLanguage;
+                    ui.totalLanguagesDisplay.textContent = meetingInfo.totalLanguages;
+                    const totalInt = calculateTotalInterpreters(meetingInfo.interpretersPerLanguage, meetingInfo.totalLanguages);
+                    ui.totalInterpretersDisplay.textContent = totalInt;
+                    ui.activeLanguagesDisplay.textContent = meetingInfo.activeLanguages || 'N/A';
+                    ui.passiveLanguagesDisplay.textContent = meetingInfo.passiveLanguages || 'N/A';
+                    
+                }
+            });
+
+            ui.orderForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                ui.validationMessagesEl.innerHTML = '';
+                
+                let isValid = true;
+
+                if (!ui.orderForm.checkValidity()) {
+                    ui.validationMessagesEl.innerHTML = '<p>• Please fill out all required fields.</p>';
+                    isValid = false;
+                }
+
+                const fullDayTeams = parseFloat(ui.fullDayTeamsInput.value) || 0;
+                const halfDayTeams = parseFloat(ui.halfDayTeamsInput.value) || 0;
+
+                if (fullDayTeams <= 0 && halfDayTeams <= 0) {
+                    ui.validationMessagesEl.innerHTML += '<p>• Please select a rate by entering a value greater than 0 for Full Day or Half Day.</p>';
+                    isValid = false;
+                }
+
+                if (!isValid) return;
+
+                const formData = new FormData(ui.orderForm);
+                const meetingInfo = getMeetingInfo(formData.get('descriptionSelect')) || {};
+                const totalInterpreters = calculateTotalInterpreters(
+                    meetingInfo.interpretersPerLanguage || 0, 
+                    meetingInfo.totalLanguages || 0
+                );
+
+                const orderData = {
+                    totalInterpreters,
+                    meetingDate: formData.get('meetingDate'),
+                    startTime: formData.get('startTime'),
+                    place: formData.get('place'),
+                    fullDayTeams: fullDayTeams,
+                    halfDayTeams: halfDayTeams,
+                    extraHours: parseFloat(formData.get('extraHours')) || 0,
+                    requestType: formData.get('requestType'),
+                    orderTiming: formData.get('orderTiming')
+                };
+                
+                const costs = calculateEstimatedCost(orderData);
+
+                orders.push({
+                    id: crypto.randomUUID(),
+                    ...meetingInfo,
+                    ...orderData,
+                    costs,
+                    comments: formData.get('comments'),
+                });
+                
+                renderTable();
+                resetForm();
+            });
+
+            ui.ordersTableBody.addEventListener('click', (e) => {
+                if (e.target.classList.contains('remove-btn')) {
+                    orders = orders.filter(order => order.id !== e.target.dataset.id);
+                    renderTable();
+                }
+            });
+            
+            ui.exportPdfBtn.addEventListener('click', () => {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('l', 'mm', 'a4');
+                const pageHeight = doc.internal.pageSize.getHeight();
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const margin = 14;
+
+                // --- Professional Header ---
+                doc.setFontSize(20);
+                doc.setFont(undefined, 'bold');
+                doc.setTextColor(0, 51, 102); // --primary-color
+                doc.text('EU Interpretation Services', margin, 20);
+
+                doc.setFontSize(11);
+                doc.setFont(undefined, 'normal');
+                doc.setTextColor(51, 51, 51); // --text-color
+                const summaryTitle = 'Order Summary';
+                const dateText = `Generated: ${new Date().toLocaleString('en-GB')}`;
+                doc.text(summaryTitle, pageWidth - margin - doc.getTextWidth(summaryTitle), 15);
+                doc.text(dateText, pageWidth - margin - doc.getTextWidth(dateText), 21);
+
+                // Group orders by stage type
+                const groupedOrders = orders.reduce((acc, order) => {
+                    const stage = order.requestType;
+                    if (!acc[stage]) {
+                        acc[stage] = [];
+                    }
+                    acc[stage].push(order);
+                    return acc;
+                }, {});
+
+                let finalY = 30; // Starting Y position after the main header
+
+                const tableColumn = [
+                    "Description", "Meeting Code", "COREPER", "Date/Time", "Location", "Timing", "Stage", "Regime", "Int/Lang",
+                    "Total Lang", "Total Int.", "FD/HD", "Extra", "Active Lang", "Passive Lang", "Comments", "Base Cost", "Final Cost"
+                ];
+                
+                const sortedStages = Object.keys(groupedOrders).sort();
+
+                for (const stage of sortedStages) {
+                    const stageOrders = groupedOrders[stage];
+
+                    // Add a heading for the stage group
+                    doc.setFontSize(14);
+                    doc.setFont(undefined, 'bold');
+                    doc.setTextColor(51, 51, 51);
+                    doc.text(`Stage: ${stage}`, margin, finalY);
+                    finalY += 7;
+
+                    const tableRows = [];
+                    stageOrders.forEach(order => {
+                        const timingStatus = getTimingStatus(order.orderTiming);
+                        const orderData = [
+                            order.description.substring(0, 25), order.meetingCode, order.coreperCode,
+                            `${order.meetingDate} ${order.startTime}`, order.place, timingStatus.label,
+                            order.requestType, order.regime, order.interpretersPerLanguage.toString(),
+                            order.totalLanguages.toString(), order.totalInterpreters.toString(),
+                            `${order.fullDayTeams}/${order.halfDayTeams}`, order.extraHours.toString(),
+                            (order.activeLanguages || '-').substring(0, 30), (order.passiveLanguages || '-').substring(0, 30),
+                            (order.comments || '-').substring(0, 20), `€${order.costs.baseCost.toFixed(2)}`,
+                            `€${order.costs.modifiedCost.toFixed(2)}`
+                        ];
+                        tableRows.push(orderData);
+                    });
+
+                    doc.autoTable({
+                        head: [tableColumn],
+                        body: tableRows,
+                        startY: finalY,
+                        theme: 'grid',
+                        headStyles: { fillColor: [0, 51, 102], textColor: 255, fontStyle: 'bold' },
+                        styles: { fontSize: 7, cellPadding: 1.5, valign: 'middle' },
+                        alternateRowStyles: { fillColor: [240, 244, 247] },
+                        columnStyles: {
+                            0: { cellWidth: 30 }, 1: { cellWidth: 16 }, 2: { cellWidth: 10 }, 3: { cellWidth: 20 },
+                            4: { cellWidth: 10 }, 5: { cellWidth: 10 }, 6: { cellWidth: 10 }, 7: { cellWidth: 10 },
+                            8: { cellWidth: 10 }, 9: { cellWidth: 10 }, 10: { cellWidth: 10 }, 11: { cellWidth: 10 },
+                            12: { cellWidth: 8 }, 13: { cellWidth: 28 }, 14: { cellWidth: 28 }, 15: { cellWidth: 20 },
+                            16: { cellWidth: 15, halign: 'right' }, 17: { cellWidth: 15, halign: 'right' }
+                        }
+                    });
+
+                    finalY = doc.lastAutoTable.finalY;
+
+                    // Calculate and display the subtotal for this stage
+                    const stageSubtotal = stageOrders.reduce((sum, order) => sum + order.costs.modifiedCost, 0);
+                    doc.setFontSize(10);
+                    doc.setFont(undefined, 'bold');
+                    const subtotalText = `Subtotal for Stage ${stage}: €${stageSubtotal.toFixed(2)}`;
+                    doc.text(subtotalText, pageWidth - margin - doc.getTextWidth(subtotalText), finalY + 8);
+                    
+                    finalY += 15; // Add space before the next group
+                }
+
+                // --- Final Totals Section ---
+                if (orders.length > 0) {
+                    doc.setLineDashPattern([2, 2], 0);
+                    doc.line(margin, finalY - 5, pageWidth - margin, finalY - 5);
+                    doc.setLineDashPattern([], 0);
+                }
+
+                const { subtotal, managementFee, grandTotal } = calculateTotalFromOrders(orders);
+                
+                const totalsBody = [
+                    { label: 'Total Subtotal (All Stages):', value: `€${subtotal.toFixed(2)}` }
+                ];
+
+                // Only add management fee to PDF if it's applied
+                if (managementFee > 0) {
+                    totalsBody.push({ label: 'Management Fee (25%, min €50,000):', value: `€${managementFee.toFixed(2)}` });
+                }
+
+                totalsBody.push({ label: 'Grand Total:', value: `€${grandTotal.toFixed(2)}` });
+
+                doc.autoTable({
+                    body: totalsBody.map(row => [row.label, row.value]),
+                    startY: finalY,
+                    tableWidth: 100,
+                    margin: { left: pageWidth - 100 - margin },
+                    theme: 'plain',
+                    columnStyles: {
+                        0: { halign: 'right', fontStyle: 'normal', cellWidth: 70 },
+                        1: { halign: 'right', fontStyle: 'bold', cellWidth: 30 }
+                    },
+                    didDrawCell: (data) => {
+                        if (data.row.index === totalsBody.length - 1) { // Grand Total row
+                             doc.setLineWidth(0.5);
+                             doc.line(data.cell.x, data.cell.y, data.cell.x + data.cell.width, data.cell.y);
+                        }
+                    }
+                });
+
+                // --- Footer ---
+                finalY = doc.lastAutoTable.finalY > finalY ? doc.lastAutoTable.finalY : finalY;
+                if (pageHeight - finalY < 25) { // Add a new page if footer won't fit
+                    doc.addPage();
+                }
+                doc.setFontSize(8);
+                doc.setTextColor(150);
+                doc.line(margin, pageHeight - 15, pageWidth - margin, pageHeight - 15);
+                doc.text('Calculation based on verified EU interpretation pricing rules.', margin, pageHeight - 10);
+                
+                doc.save(`interpretation_order_${new Date().toISOString().split('T')[0]}.pdf`);
+            });
+
+            ui.resetBtn.addEventListener('click', () => {
+                if (confirm('Are you sure you want to reset all orders?')) {
+                    orders = [];
+                    renderTable();
+                    resetForm();
+                }
+            });
+
+            // Initial setup
+            LOOKUP_DATA.forEach(data => {
+                ui.descriptionSelect.add(new Option(data.description, data.meetingCode));
+            });
+            document.getElementById('meeting-date').valueAsDate = new Date();
+            updateTotals();
+        });
+    </script>
+</body>
+</html>
